@@ -11,10 +11,8 @@ from found_item_search.models import (
     MiniBag,
     MultipleBagsError,
     NotABagError,
-    is_blank
+    is_blank,
 )
-
-from found_item_search.evals.cases import CASES
 
 load_dotenv()
 
@@ -91,8 +89,7 @@ def get_bag_description(bag_description):
 
 
 def parse_result(response):
-    description = response["bag_description"]
-    result = json.loads(description)
+    result = json.loads(response)
 
     if not isinstance(result, dict) or not result:
         raise NotABagError("Not a bag")
@@ -120,6 +117,7 @@ def check_stop_reason_and_parse_result(bag_description):
     output_tokens = response["output_tokens"]
     cost = response["cost"]
     stop_reason = response["stop_reason"]
+    
 
     failure_reason = None
     bag = None
@@ -128,7 +126,7 @@ def check_stop_reason_and_parse_result(bag_description):
         failure_reason = "unwanted_stop_reason"
     else:
         try:
-            bag = parse_result(response)
+            bag = parse_result(response['bag_description'])
         except ValidationError:
             failure_reason = "invalid_bag"
         except json.JSONDecodeError:
