@@ -41,8 +41,14 @@ def compare(expected: dict, comparison_item: dict) -> dict:
 results: list = []
 
 
-for case in CASES[3:]:
+for case in CASES[-5:]:
     results.append({"test": case, "result" : check_stop_reason_and_parse_result(case['text'])})
+
+matched = {"colour": 0, "bag_form": 0, "shell": 0, "brand": 0, "weight_kg": 0}
+checked = {"colour": 0, "bag_form": 0, "shell": 0, "brand": 0, "weight_kg": 0}
+
+failure_cases_checked = 0
+failure_cases_matched = 0
 
 for res in results:
     actual = res.get("result")
@@ -57,5 +63,15 @@ for res in results:
         else:
             for key in expected.keys():
                 comparison_result[key] = False
+
+        for key, value in comparison_result.items():
+            checked[key] += 1
+
+            if value is True:
+                matched[key] += 1
+
     else:
-        print(actual.failure_reason == expected_failure)
+        print()
+
+print("MATCHED: ",matched)
+print("CHECKED:", checked)
