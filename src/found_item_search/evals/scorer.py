@@ -46,7 +46,6 @@ for case in CASES[-5:]:
 
 matched = {"colour": 0, "bag_form": 0, "shell": 0, "brand": 0, "weight_kg": 0}
 checked = {"colour": 0, "bag_form": 0, "shell": 0, "brand": 0, "weight_kg": 0}
-
 failure_cases_checked = 0
 failure_cases_matched = 0
 
@@ -71,7 +70,13 @@ for res in results:
                 matched[key] += 1
 
     else:
-        print()
+        is_expected_failure = text_match(expected_failure, actual.failure_reason)
+        failure_cases_checked += 1
 
-print("MATCHED: ",matched)
+        if is_expected_failure:
+            failure_cases_matched += 1
+
+print("MATCHED: ", matched)
 print("CHECKED:", checked)
+print("FAILURE_CASES_CHECKED: ", failure_cases_checked)
+print("FAILURE_CASES_MATCHED: ", failure_cases_matched)
