@@ -76,8 +76,10 @@ class ExtractionResult:
     output_tokens: int
     cost: float
 
+
 class NotABagError(Exception):
     pass
+
 
 class MultipleBagsError(Exception):
     pass
