@@ -30,12 +30,8 @@ def token_cost(input_tokens, output_tokens):
     return float(input_cost + output_cost)
 
 
-def get_bag_description(bag_description):
+def get_bag_description(messages: list[dict]):
     client = anthropic.Anthropic(api_key=API_KEY)
-    message: MessageParam = {
-        "role": "user",
-        "content": f"<description>{bag_description}</description>.",
-    }
     with client.messages.stream(
         system="""
             You are a helpful assistant that extracts information about lost bags from user descriptions.
@@ -68,7 +64,7 @@ def get_bag_description(bag_description):
             Return the output in a single raw json object.
             If the input is not a valid bag description, return an empty json object {}. """,
         max_tokens=1024,
-        messages=[message],
+        messages=[messages],
         model="claude-haiku-5-5",
     ) as stream:
         complete_text = ""
@@ -109,17 +105,9 @@ def parse_result(response):
     return bag
 
 
-def check_stop_reason_and_parse_result(bag_description):
-    if is_blank(bag_description):
-        return ExtractionResult(
-            bag=None,
-            failure_reason="empty_input",
-            input_tokens=0,
-            output_tokens=0,
-            cost=0.0,
-        )
+def check_stop_reason_and_parse_result(messages: list[MessageParam] ):
 
-    response = get_bag_description(bag_description)
+    response = get_bag_description(messages)
 
     input_tokens = response["input_tokens"]
     output_tokens = response["output_tokens"]
@@ -152,3 +140,22 @@ def check_stop_reason_and_parse_result(bag_description):
     )
 
     return extraction_result
+
+def retry_conversation(bag_description: str) -> ExtractionResult:
+    if is_blank(bag_description):
+        return ExtractionResult(
+                bag=None,
+                failure_reason="empty_input",
+                input_tokens=0,
+                output_tokens=0,
+                cost=0.0,
+            )
+
+    messages: list[MessageParam] = [
+        {
+            "role": "user", 
+            "content": f"<description>{bag_description}</description>"
+        }
+    ]
+
+    return check_stop_reason_and_parse_result(messages)
