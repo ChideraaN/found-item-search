@@ -71,7 +71,9 @@ class Bag(BagBase):
 @dataclass
 class ExtractionResult:
     bag: MiniBag | None
+    raw_reply: str | None
     failure_reason: str | None
+    error_detail: str | None
     input_tokens: int
     output_tokens: int
     cost: float

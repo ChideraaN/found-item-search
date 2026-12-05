@@ -3,7 +3,7 @@ import math
 from found_item_search.bag_description_extractor import (
     retry_conversation,
 )
-from found_item_search.evals.cases import HELD_OUT_CASES
+from found_item_search.evals.cases import CASES
 from found_item_search.models import ExtractionResult, clean
 
 
@@ -104,10 +104,8 @@ def get_eval_scores(
 results: list = []
 
 
-for case in HELD_OUT_CASES[:3]:
-    results.append(
-        {"test": case, "result": retry_conversation(case["text"])}
-    )
+for case in CASES[:3]:
+    results.append({"test": case, "result": retry_conversation(case["text"])})
 
 matched = {"colour": 0, "bag_form": 0, "shell": 0, "brand": 0, "weight_kg": 0}
 checked = {"colour": 0, "bag_form": 0, "shell": 0, "brand": 0, "weight_kg": 0}
