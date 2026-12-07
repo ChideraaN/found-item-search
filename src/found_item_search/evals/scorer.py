@@ -104,7 +104,7 @@ def get_eval_scores(
 results: list = []
 
 
-for case in CASES[:3]:
+for case in CASES:
     results.append({"test": case, "result": retry_conversation(case["text"])})
 
 matched = {"colour": 0, "bag_form": 0, "shell": 0, "brand": 0, "weight_kg": 0}

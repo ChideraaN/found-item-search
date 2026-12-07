@@ -2,6 +2,7 @@ import json
 import os
 
 import anthropic
+from anthropic.types import MessageParam
 from dotenv import load_dotenv
 from pydantic import ValidationError
 
@@ -23,6 +24,7 @@ SONNET_INPUT_COST_PER_1M_TOKENS = 2.0
 SONNET_OUTPUT_COST_PER_1M_TOKENS = 10.0
 
 JSON_RETRY_LIMIT = 2
+DISALLOWED_VALUE_LIMIT = 1
 
 
 def token_cost(input_tokens, output_tokens):
@@ -31,7 +33,7 @@ def token_cost(input_tokens, output_tokens):
     return float(input_cost + output_cost)
 
 
-def get_bag_description(messages: list):
+def get_bag_description(messages: list[MessageParam]):
     client = anthropic.Anthropic(api_key=API_KEY)
     with client.messages.stream(
         system="""
@@ -88,15 +90,15 @@ def get_bag_description(messages: list):
 def parse_result(response):
     result = json.loads(response)
 
+    if not isinstance(result, dict) or not result:
+        raise NotABagError("Not a bag")
+
     if (
         "weight_kg" in result
         and result["weight_kg"] is not None
         and (result["weight_kg"] > 32 or result["weight_kg"] <= 0)
     ):
         result["weight_kg"] = None
-
-    if not isinstance(result, dict) or not result:
-        raise NotABagError("Not a bag")
 
     if result.get("multiple_bags") is True:
         raise MultipleBagsError("More than one bag description provided")
@@ -105,7 +107,7 @@ def parse_result(response):
     return bag
 
 
-def check_stop_reason_and_parse_result(messages: list):
+def check_stop_reason_and_parse_result(messages: list[MessageParam]):
 
     response = get_bag_description(messages)
 
@@ -124,8 +126,11 @@ def check_stop_reason_and_parse_result(messages: list):
         try:
             bag = parse_result(response["reply_text"])
         except ValidationError as e:
-            failure_reason = "invalid_bag"
             error_detail = str(e)
+            if any(error['type'] == "value_error" for error in e.errors()):
+                failure_reason = "invalid_bag"
+            else:
+                failure_reason = "disallowed_value"
         except json.JSONDecodeError:
             failure_reason = "invalid_json"
             error_detail = (
@@ -151,6 +156,32 @@ def check_stop_reason_and_parse_result(messages: list):
     return extraction_result
 
 
+def retry_loop(
+    retry_reason: str, messages: list[MessageParam], model_responses: ExtractionResult
+) -> ExtractionResult:
+    
+    if model_responses.failure_reason != retry_reason:
+        return model_responses
+
+    if model_responses.raw_reply is None or model_responses.error_detail is None:
+        return model_responses
+
+    messages.extend(
+        [
+            {"role": "assistant", "content": model_responses.raw_reply},
+            {"role": "user", "content": model_responses.error_detail},
+        ]
+    )
+
+    previous_response = model_responses
+    model_responses = check_stop_reason_and_parse_result(messages=messages)
+    model_responses.cost += previous_response.cost
+    model_responses.input_tokens += previous_response.input_tokens
+    model_responses.output_tokens += previous_response.output_tokens
+
+    return model_responses
+
+
 def retry_conversation(bag_description: str) -> ExtractionResult:
     if is_blank(bag_description):
         return ExtractionResult(
@@ -163,29 +194,24 @@ def retry_conversation(bag_description: str) -> ExtractionResult:
             cost=0.0,
         )
 
-    messages: list = [
+    messages: list[MessageParam] = [
         {"role": "user", "content": f"<description>{bag_description}</description>"}
     ]
 
-    model_reponses = check_stop_reason_and_parse_result(messages=messages)
+    model_responses = check_stop_reason_and_parse_result(messages=messages)
 
-    cost = 0.0
-    cost += model_reponses.cost
     for _ in range(JSON_RETRY_LIMIT):
-        # print(len(messages))
-        if model_reponses.failure_reason == "invalid_json":
-            messages.extend(
-                [
-                    {"role": "assistant", "content": model_reponses.raw_reply},
-                    {"role": "user", "content": model_reponses.error_detail},
-                ]
-            )
-            model_reponses = check_stop_reason_and_parse_result(messages=messages)
-            cost += model_reponses.cost
-            print(len(messages))
-        else:
-            model_reponses.cost = cost
-            return model_reponses
+        model_responses = retry_loop(
+            retry_reason="invalid_json",
+            messages=messages,
+            model_responses=model_responses,
+        )
 
-    model_reponses.cost = cost
-    return model_reponses
+    for _ in range(DISALLOWED_VALUE_LIMIT):
+        model_responses = retry_loop(
+            retry_reason="disallowed_value",
+            messages=messages,
+            model_responses=model_responses,
+        )
+
+    return model_responses
