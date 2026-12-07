@@ -127,7 +127,7 @@ def check_stop_reason_and_parse_result(messages: list[MessageParam]):
             bag = parse_result(response["reply_text"])
         except ValidationError as e:
             error_detail = str(e)
-            if any(error['type'] == "value_error" for error in e.errors()):
+            if any(error["type"] == "value_error" for error in e.errors()):
                 failure_reason = "invalid_bag"
             else:
                 failure_reason = "disallowed_value"
@@ -159,7 +159,7 @@ def check_stop_reason_and_parse_result(messages: list[MessageParam]):
 def retry_loop(
     retry_reason: str, messages: list[MessageParam], model_responses: ExtractionResult
 ) -> ExtractionResult:
-    
+
     if model_responses.failure_reason != retry_reason:
         return model_responses
 
