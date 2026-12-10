@@ -22,25 +22,37 @@ def fake_api_reply(
         "cost": cost,
     }
 
+
 def test_valid_reply_returns_bag(monkeypatch: MonkeyPatch):
     reply_text = """{"colour":"black","bag_form":"suitcase","shell":"hard","brand":"Rimowa","weight_kg":10}"""
 
     def mock_return(messages):
         return fake_api_reply(reply_text=reply_text)
 
-    monkeypatch.setattr("found_item_search.bag_description_extractor.get_bag_description", mock_return)
+    monkeypatch.setattr(
+        "found_item_search.bag_description_extractor.get_bag_description", mock_return
+    )
 
-    bag = MiniBag(colour="black", bag_form="suitcase", shell="hard", brand="Rimowa", weight_kg=10.0)
+    bag = MiniBag(
+        colour="black",
+        bag_form="suitcase",
+        shell="hard",
+        brand="Rimowa",
+        weight_kg=10.0,
+    )
 
-    assert retry_conversation("black hard-shell suitcase, Rimowa, 10 kg") == ExtractionResult(
+    assert retry_conversation(
+        "black hard-shell suitcase, Rimowa, 10 kg"
+    ) == ExtractionResult(
         bag=bag,
         raw_reply=reply_text,
         failure_reason=None,
         error_detail=None,
         input_tokens=10,
         output_tokens=5,
-        cost=0.001
+        cost=0.001,
     )
+
 
 def test_unwanted_stop_reason_gives_expected_failure_reason(monkeypatch: MonkeyPatch):
     reply_text = """{"colour":"black","bag_f"""
@@ -48,17 +60,22 @@ def test_unwanted_stop_reason_gives_expected_failure_reason(monkeypatch: MonkeyP
     def mock_return(messages):
         return fake_api_reply(reply_text=reply_text, stop_reason="max_tokens")
 
-    monkeypatch.setattr("found_item_search.bag_description_extractor.get_bag_description", mock_return)
+    monkeypatch.setattr(
+        "found_item_search.bag_description_extractor.get_bag_description", mock_return
+    )
 
-    assert retry_conversation("black hard-shell suitcase, Rimowa, 10 kg") == ExtractionResult(
-            bag=None,
-            raw_reply=reply_text,
-            failure_reason="unwanted_stop_reason",
-            error_detail=None,
-            input_tokens=10,
-            output_tokens=5,
-            cost=0.001
-        )
+    assert retry_conversation(
+        "black hard-shell suitcase, Rimowa, 10 kg"
+    ) == ExtractionResult(
+        bag=None,
+        raw_reply=reply_text,
+        failure_reason="unwanted_stop_reason",
+        error_detail=None,
+        input_tokens=10,
+        output_tokens=5,
+        cost=0.001,
+    )
+
 
 def test_empty_reply(monkeypatch: MonkeyPatch):
     reply_text = """{}"""
@@ -66,17 +83,22 @@ def test_empty_reply(monkeypatch: MonkeyPatch):
     def mock_return(messages):
         return fake_api_reply(reply_text=reply_text)
 
-    monkeypatch.setattr("found_item_search.bag_description_extractor.get_bag_description", mock_return)
+    monkeypatch.setattr(
+        "found_item_search.bag_description_extractor.get_bag_description", mock_return
+    )
 
-    assert retry_conversation("black hard-shell suitcase, Rimowa, 10 kg") == ExtractionResult(
-            bag=None,
-            raw_reply=reply_text,
-            failure_reason="not_a_bag",
-            error_detail="Not a bag",
-            input_tokens=10,
-            output_tokens=5,
-            cost=0.001
-        )
+    assert retry_conversation(
+        "black hard-shell suitcase, Rimowa, 10 kg"
+    ) == ExtractionResult(
+        bag=None,
+        raw_reply=reply_text,
+        failure_reason="not_a_bag",
+        error_detail="Not a bag",
+        input_tokens=10,
+        output_tokens=5,
+        cost=0.001,
+    )
+
 
 def test_multiple_bags(monkeypatch: MonkeyPatch):
     reply_text = """{"multiple_bags": true}"""
@@ -84,17 +106,20 @@ def test_multiple_bags(monkeypatch: MonkeyPatch):
     def mock_return(messages):
         return fake_api_reply(reply_text=reply_text)
 
-    monkeypatch.setattr("found_item_search.bag_description_extractor.get_bag_description", mock_return)
+    monkeypatch.setattr(
+        "found_item_search.bag_description_extractor.get_bag_description", mock_return
+    )
 
     assert retry_conversation("black suitcase and red duffel") == ExtractionResult(
-            bag=None,
-            raw_reply=reply_text,
-            failure_reason="multiple_bags",
-            error_detail="More than one bag description provided",
-            input_tokens=10,
-            output_tokens=5,
-            cost=0.001
-        )
+        bag=None,
+        raw_reply=reply_text,
+        failure_reason="multiple_bags",
+        error_detail="More than one bag description provided",
+        input_tokens=10,
+        output_tokens=5,
+        cost=0.001,
+    )
+
 
 def test_missing_required_field(monkeypatch: MonkeyPatch):
     reply_text = """{"colour":null,"bag_form":"suitcase","shell":"hard","brand":"Rimowa","weight_kg":10}"""
@@ -111,25 +136,37 @@ def test_missing_required_field(monkeypatch: MonkeyPatch):
     assert "colour" in result.error_detail
     assert mock_obj.call_count == 1
 
+
 def test_out_of_range_weight(monkeypatch: MonkeyPatch):
     reply_text = """{"colour":"black","bag_form":"suitcase","shell":"hard","brand":"Rimowa","weight_kg":50}"""
 
     def mock_return(messages):
         return fake_api_reply(reply_text=reply_text)
 
-    monkeypatch.setattr("found_item_search.bag_description_extractor.get_bag_description", mock_return)
+    monkeypatch.setattr(
+        "found_item_search.bag_description_extractor.get_bag_description", mock_return
+    )
 
-    bag = MiniBag(colour="black", bag_form="suitcase", shell="hard", brand="Rimowa", weight_kg=None)
+    bag = MiniBag(
+        colour="black",
+        bag_form="suitcase",
+        shell="hard",
+        brand="Rimowa",
+        weight_kg=None,
+    )
 
-    assert retry_conversation("black hard-shell suitcase, Rimowa, 50 kg") == ExtractionResult(
+    assert retry_conversation(
+        "black hard-shell suitcase, Rimowa, 50 kg"
+    ) == ExtractionResult(
         bag=bag,
         raw_reply=reply_text,
         failure_reason=None,
         error_detail=None,
         input_tokens=10,
         output_tokens=5,
-        cost=0.001
+        cost=0.001,
     )
+
 
 def test_zero_weight(monkeypatch: MonkeyPatch):
     reply_text = """{"colour":"black","bag_form":"suitcase","shell":"hard","brand":"Rimowa","weight_kg":0}"""
@@ -137,19 +174,30 @@ def test_zero_weight(monkeypatch: MonkeyPatch):
     def mock_return(messages):
         return fake_api_reply(reply_text=reply_text)
 
-    monkeypatch.setattr("found_item_search.bag_description_extractor.get_bag_description", mock_return)
+    monkeypatch.setattr(
+        "found_item_search.bag_description_extractor.get_bag_description", mock_return
+    )
 
-    bag = MiniBag(colour="black", bag_form="suitcase", shell="hard", brand="Rimowa", weight_kg=None)
+    bag = MiniBag(
+        colour="black",
+        bag_form="suitcase",
+        shell="hard",
+        brand="Rimowa",
+        weight_kg=None,
+    )
 
-    assert retry_conversation("black hard-shell suitcase, Rimowa, 50 kg") == ExtractionResult(
+    assert retry_conversation(
+        "black hard-shell suitcase, Rimowa, 50 kg"
+    ) == ExtractionResult(
         bag=bag,
         raw_reply=reply_text,
         failure_reason=None,
         error_detail=None,
         input_tokens=10,
         output_tokens=5,
-        cost=0.001
+        cost=0.001,
     )
+
 
 @pytest.mark.parametrize("bag_description", ["", "   "])
 def test_empty_input(monkeypatch: MonkeyPatch, bag_description: str):
@@ -165,22 +213,31 @@ def test_empty_input(monkeypatch: MonkeyPatch, bag_description: str):
         error_detail="Empty Input",
         input_tokens=0,
         output_tokens=0,
-        cost=0.0
+        cost=0.0,
     )
     mock_obj.assert_not_called()
-    
-def test_retry_recover(monkeypatch: MonkeyPatch):
-    mock_obj = MagicMock(side_effect=[
-        fake_api_reply(reply_text='Here is the bag: {"colour"', input_tokens=10, output_tokens=5),
-        fake_api_reply(
-            reply_text='{"colour": "red", "bag_form": "backpack", "shell": null, "brand": null, "weight_kg": null}',
-            input_tokens=20,
-            output_tokens=10,
-            cost=0.002,
-        ),
-    ])
 
-    monkeypatch.setattr("found_item_search.bag_description_extractor.get_bag_description", mock_obj)
+
+def test_retry_recover(monkeypatch: MonkeyPatch):
+    mock_obj = MagicMock(
+        side_effect=[
+            fake_api_reply(
+                reply_text='Here is the bag: {"colour"',
+                input_tokens=10,
+                output_tokens=5,
+            ),
+            fake_api_reply(
+                reply_text='{"colour": "red", "bag_form": "backpack", "shell": null, "brand": null, "weight_kg": null}',
+                input_tokens=20,
+                output_tokens=10,
+                cost=0.002,
+            ),
+        ]
+    )
+
+    monkeypatch.setattr(
+        "found_item_search.bag_description_extractor.get_bag_description", mock_obj
+    )
 
     result = retry_conversation("a red backpack")
 
@@ -295,7 +352,7 @@ def test_disallowed_value_recovers_after_retry(monkeypatch: MonkeyPatch):
     assert result.cost == pytest.approx(0.002)
     assert mock_obj.call_count == 2
     retry_messages = mock_obj.call_args_list[1].args[0]
-    
+
     assert retry_messages[:2] == [
         {"role": "user", "content": "<description>a red holdall</description>"},
         {"role": "assistant", "content": holdall_reply},
