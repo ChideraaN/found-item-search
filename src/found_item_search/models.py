@@ -57,6 +57,7 @@ class MiniBag(BagBase):
 
 class Bag(BagBase):
     report_id: str
+    bag_description: str | None = None
 
     @field_validator("report_id", mode="before")
     @classmethod

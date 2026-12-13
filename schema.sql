@@ -1,6 +1,7 @@
 -- Table: public.bag_reports
 
--- DROP TABLE IF EXISTS public.bag_reports;
+DROP TABLE IF EXISTS bag_reports;
+CREATE EXTENSION IF NOT EXISTS vector;
 
 CREATE TABLE IF NOT EXISTS bag_reports
 (
@@ -10,6 +11,8 @@ CREATE TABLE IF NOT EXISTS bag_reports
     shell text,
     brand text,
     weight_kg numeric(4,2),
+    bag_description text,
+    embedding vector(768),
     CONSTRAINT bag_reports_pkey PRIMARY KEY (report_id),
     CONSTRAINT bag_reports_bag_form_check CHECK (bag_form = ANY (ARRAY['backpack'::text, 'duffel'::text, 'suitcase'::text])),
     CONSTRAINT bag_reports_colour_check CHECK (length(colour) > 2),
