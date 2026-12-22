@@ -44,53 +44,7 @@ def get_cosine_similarity(a: list[float], b: list[float]) -> float:
     return float(cosine_similarity)
 
 
-while True:
-    with psycopg.connect() as conn:
-        register_vector(conn)
-        with conn.cursor(row_factory=dict_row) as cur:
-            cur.execute(
-                """SELECT report_id, bag_description 
-                    FROM bag_reports WHERE embedding IS NULL 
-                    AND 
-                    bag_description IS NOT NULL 
-                    ORDER BY report_id
-                    LIMIT %s
-                """,
-                (BATCH_SIZE,),
-            )
-
-            bag_descriptions = cur.fetchall()
-
-            if not bag_descriptions:
-                break
-
-            text_to_embed = []
-            embeddings = []
-
-            for i in range(len(bag_descriptions)):
-                text_to_embed.append(bag_descriptions[i]["bag_description"])
-                embeddings.append(
-                    {"report_id": bag_descriptions[i]["report_id"], "embedded_desc": ""}
-                )
-
-            result = embed(texts=text_to_embed)
-
-            for i in range(len(result)):
-                embeddings[i]["embedded_desc"] = np.array(result[i])
-
-            cur.executemany(
-                """UPDATE bag_reports
-                SET embedding = %(embedded_desc)s
-                WHERE report_id = %(report_id)s
-                """,
-                embeddings,
-            )
-
-            conn.commit()
-
-            time.sleep(2)
-
-if __name__ == "__main__":
+def embed_descriptions():
     while True:
         with psycopg.connect() as conn:
             register_vector(conn)
@@ -117,10 +71,7 @@ if __name__ == "__main__":
                 for i in range(len(bag_descriptions)):
                     text_to_embed.append(bag_descriptions[i]["bag_description"])
                     embeddings.append(
-                        {
-                            "report_id": bag_descriptions[i]["report_id"],
-                            "embedded_desc": "",
-                        }
+                        {"report_id": bag_descriptions[i]["report_id"], "embedded_desc": ""}
                     )
 
                 result = embed(texts=text_to_embed)
@@ -138,4 +89,21 @@ if __name__ == "__main__":
 
                 conn.commit()
 
-                break
+if __name__ == "__main__":
+    search_query = ["dark blue soft rucksack"]
+
+    embedded_search_query = np.array(embed(search_query)[0])
+
+    with psycopg.connect() as conn:
+        register_vector(conn)
+        with conn.cursor(row_factory=dict_row) as cur:
+            cur.execute("""
+                SELECT report_id, bag_description, embedding <=> %s AS distance from bag_reports
+                ORDER BY embedding <=> %s
+                LIMIT 5
+            """, (embedded_search_query, embedded_search_query),)
+
+            res = cur.fetchall()
+
+            for i in range(len(res)):
+                print(f"{res[i]['report_id']} | {res[i]['bag_description']} | {res[i]['distance']} \n ")
